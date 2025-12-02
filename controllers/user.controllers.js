@@ -10,13 +10,13 @@ const generateToken = (id)=>{
     )
 }
 
-export const signup = async()=>{
+export const signup = async(req,res)=>{
     const {name,email,password} = req.body
     try {
         if(!name || !email || !password) {
             return res.status(401).json({message:"You have missing Something"})
         }
-        if(password<6){
+        if(password.length<6){
            return res.status(401).json({message:"Password must be atleast 6 characters"})
         }
         const user = await User.findOne({email})
@@ -26,12 +26,12 @@ export const signup = async()=>{
         const salt = await bcrypt.genSalt(10)
         const hashedPassword = await bcrypt.hash(password,salt)
 
-        const newUser = new User.create({
+        const newUser = await User.create({
             name,
             email,
             password:hashedPassword
         })
-        res.status(201).json({
+        res.status(200).json({
             id: newUser._id,
             email: newUser.email,
             name:newUser.name,
@@ -40,38 +40,60 @@ export const signup = async()=>{
         })
 
     } catch (error) {
-        console.log('Signup Failed',error);
-        res.status(500).json({message:"Server Error"})
+        console.log('Signup Failed',error.message);
+        res.status(500).json({
+            success:false,
+            message:"Internal Server error"
+        })
     }
 }
-export const login = async()=>{
+export const login = async(req,res)=>{
     const {email,password} = req.body
     try {
         if(!email || !password){
            return res.status(401).json({message:"You have missing somethig"})
         }
-        const user = await User.findById({email})
+        const user = await User.findOne({email})
         if(!user){
            return res.status(401).json({message:"User not Found"})
         }
-        const isPasswordCorrect = await bcrypt.compare(user.password,password)
+        const isPasswordCorrect = await bcrypt.compare(password,user.password)
         if(!isPasswordCorrect){
             return res.status(401).json({message:"Invalid Credentials"})
         }
-        generateToken(user._id,res)
 
-        res.status(201).json({
+        res.status(200).json({
             id:user._id,
-            name:user.name,
             email:user.email,
-            password:user.password
+            password:user.password,
+            token:generateToken(user._id)
         })
         
     } catch (error) {
         console.log("Login Failed",error);
-        res.status(500).json({message:"Server Error"})
+        res.status(500).json({
+            success:false,
+            message:"Internal Server Error"
+        })
     }
 }
-export const logout = ()=>{
+export const checkUser = async(req,res)=>{
+    try {
+        const userId = req.user._id
 
+        const user = await User.findById(userId).select('-password')
+        if(!user){
+            return res.status(401).json({
+                success:false,
+                message:"User Doesnt exist"
+            })
+        }
+
+    } catch (error) {
+        console.log("Server error",error.message);
+        res.status(500).json({
+            success:false,
+            message:"INternal server error"
+        })
+    }
 }

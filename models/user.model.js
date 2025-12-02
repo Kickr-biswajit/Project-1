@@ -6,6 +6,22 @@ const userSchema = new mongoose.Schema({
         required: true
     },
     email:{
-        typeof
+        type:String,
+        required:true,
+        unique:true
+    },
+    password:{
+        type:String,
+        required:true,
+        max:8
+    },
+    otp:{
+        type:Number,
+    },
+    otpExpires:{
+        type:Date
     }
-})
+},{timestamps:true})
+
+const User = mongoose.model("User",userSchema)
+export default User  
